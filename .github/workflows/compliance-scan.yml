@@ -1,0 +1,43 @@
+name: Scan de Conformité Quotidien
+on:
+  schedule:
+    - cron: '0 1 * * *'
+  workflow_dispatch:
+
+jobs:
+  scan-and-notify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+      - uses: actions/setup-python@v4
+        with:
+          python-version: '3.9'
+      - run: pip install boto3
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v2
+        with:
+          aws-access-key-id: \${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: \${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: us-east-1
+      - name: Run AWS Audit
+        id: audit
+        run: echo "aws_results=$(python scripts/aws-audit.py)" >> $GITHUB_OUTPUT
+      - name: Send Slack Notification
+        if: contains(steps.audit.outputs.aws_results, 'FAIL')
+        uses: slackapi/slack-github-action@v1.24.0
+        with:
+          payload: |
+            {
+              "text": "Violation de conformité critique détectée sur AWS!",
+              "blocks": [
+                {
+                  "type": "section",
+                  "text": {
+                    "type": "mrkdwn",
+                    "text": "🚨 *Violation de Conformité Critique Détectée* 🚨\nUn scan a identifié un ou plusieurs problèmes critiques."
+                  }
+                }
+              ]
+            }
+        env:
+          SLACK_WEBHOOK_URL: \${{ secrets.SLACK_WEBHOOK_URL }}

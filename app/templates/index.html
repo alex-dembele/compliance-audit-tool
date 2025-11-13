@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tableau de Bord de Conformité Multi-Cloud</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 font-sans">
+    <div class="container mx-auto p-8">
+        <header class="mb-8">
+            <h1 class="text-4xl font-bold text-gray-800">Tableau de Bord de Conformité</h1>
+            <p class="text-gray-600">État en temps réel des environnements AWS, Azure et GCP.</p>
+        </header>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+            <div class="bg-white p-6 rounded-lg shadow-md">
+                <h2 class="text-2xl font-semibold text-gray-700">AWS</h2>
+                <p class="text-5xl font-bold mt-2 {{ 'text-red-500' if stats.aws_fails > 0 else 'text-green-500' }}">{{ stats.aws_fails }}</p>
+                <p class="text-gray-500">Problèmes de conformité</p>
+            </div>
+            <div class="bg-white p-6 rounded-lg shadow-md">
+                <h2 class="text-2xl font-semibold text-gray-700">Azure</h2>
+                <p class="text-5xl font-bold mt-2 {{ 'text-red-500' if stats.azure_fails > 0 else 'text-green-500' }}">{{ stats.azure_fails }}</p>
+                <p class="text-gray-500">Problèmes de conformité</p>
+            </div>
+            <div class="bg-white p-6 rounded-lg shadow-md">
+                <h2 class="text-2xl font-semibold text-gray-700">GCP</h2>
+                <p class="text-5xl font-bold mt-2 {{ 'text-red-500' if stats.gcp_fails > 0 else 'text-green-500' }}">{{ stats.gcp_fails }}</p>
+                <p class="text-gray-500">Problèmes de conformité</p>
+            </div>
+        </div>
+        {% for cloud, results in findings.items() %}
+        <div class="mb-8">
+            <h3 class="text-2xl font-semibold text-gray-800 mb-4 uppercase">{{ cloud }}</h3>
+            <div class="bg-white shadow-md rounded-lg overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-200">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Ressource</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Problème</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Statut</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Recommandation</th>
+                        </tr>
+                    </thead>
+                    <tbody class="bg-white divide-y divide-gray-200">
+                        {% for finding in results %}
+                        <tr>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-mono text-gray-600">{{ finding.resource_id or 'N/A' }}</td>
+                            <td class="px-6 py-4 text-sm text-gray-800">{{ finding.finding or finding.error }}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-bold {{ 'text-red-500' if finding.status == 'FAIL' else 'text-green-500' }}">{{ finding.status }}</td>
+                            <td class="px-6 py-4 text-sm text-gray-800">{{ finding.recommendation or 'N/A' }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</body>
+</html>
